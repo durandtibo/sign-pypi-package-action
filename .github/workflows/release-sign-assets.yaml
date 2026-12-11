@@ -1,0 +1,72 @@
+# Attaches a signed source archive to a GitHub release, so the OSSF Scorecard
+# Signed-Releases check has release assets to inspect. It builds the archive
+# of the release tag with `git archive` (which applies the export-ignore of
+# .gitattributes), signs it with Sigstore (build provenance attestation) and
+# uploads the archive and its `.sigstore.json` bundle to the release.
+# It runs when a release is published, and manually to backfill an existing
+# release (input `tag`).
+
+name: Release sign assets
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag of the existing release to sign (e.g. v0.1.1)"
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  sign-assets:
+    name: Sign and upload release assets
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      # Upload the assets to the release.
+      contents: write
+      # Sign with the OIDC identity of the workflow.
+      id-token: write
+      attestations: write
+    env:
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
+    steps:
+      - name: Checkout the release tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.event.release.tag_name }}
+          persist-credentials: false
+
+      - name: Build the source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! "$TAG" =~ ^v[0-9][0-9A-Za-z.+-]*$ ]]; then
+            echo "::error::Invalid tag '$TAG': expected a release tag such as v0.1.1"
+            exit 1
+          fi
+          mkdir -p dist-release
+          git archive --format=tar.gz --prefix="sign-pypi-package-action-${TAG}/" \
+            -o "dist-release/sign-pypi-package-action-${TAG}.tar.gz" "$TAG" \
+            || { echo "::error::Cannot archive the tag '$TAG': check that it exists"; exit 1; }
+
+      - name: Sign the archive
+        id: attest
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # ratchet:actions/attest-build-provenance@v4.2.2
+        with:
+          subject-path: dist-release/sign-pypi-package-action-${{ inputs.tag || github.event.release.tag_name }}.tar.gz
+
+      - name: Upload the archive and the signature to the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUNDLE_PATH: ${{ steps.attest.outputs.bundle-path }}
+        run: |
+          set -euo pipefail
+          archive="dist-release/sign-pypi-package-action-${TAG}.tar.gz"
+          cp "$BUNDLE_PATH" "${archive}.sigstore.json" \
+            || { echo "::error::Missing the Sigstore bundle of the signing step"; exit 1; }
+          gh release upload "$TAG" "$archive" "${archive}.sigstore.json" --clobber \
+            || { echo "::error::Cannot upload the assets: check that the release '$TAG' exists"; exit 1; }

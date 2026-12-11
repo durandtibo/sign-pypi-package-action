@@ -153,6 +153,12 @@ uvx sigstore verify github --repository <owner>/<repo> SHA256SUMS # then: sha256
 - The `dist` artifact is downloaded to `${RUNNER_TEMP}/sign-pypi-package`, no longer to the workspace `dist/`.
 - `actions/checkout` is no longer needed in the signing job.
 
+## Signed release archives
+
+A workflow attaches a source archive and its Sigstore bundle (`.sigstore.json`) to each new
+release. Check a downloaded archive with
+`gh attestation verify <archive> --repo durandtibo/sign-pypi-package-action`.
+
 ## License
 
 Distributed under the [BSD 3-Clause License](LICENSE).
