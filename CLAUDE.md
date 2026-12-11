@@ -99,6 +99,8 @@ assertions and fakes in `scripts/test-helper.sh`, and the fake `gh` in `test/fak
   `build-pypi-package-action` (its artifact, the missing `SHA256SUMS`, then signing to the fake `gh`).
 - `ci-verify-workflows.yaml`: lints the workflow files themselves. It has its own triggers and is not
   called from `ci.yaml`, so it can be a required check.
+- `release-sign-assets.yaml`: on a published release (or manually for a tag), attaches a signed
+  source archive (Sigstore bundle) to the release so the Scorecard Signed-Releases check has assets.
 - `security-dependency-review.yaml`: dependency review on pull requests.
 - `bot-*.yaml`: scheduled automation (pin actions, sync `.make/`, format files, cancel stale queued runs).
 - `security-scorecard.yaml`: OSSF Scorecard analysis (needs the `TIBOT_*` GitHub App secrets).
