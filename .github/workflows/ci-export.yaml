@@ -1,6 +1,7 @@
-# Check that the files exported by `git archive` (what the consumers of a release get) are
-# exactly the files the action needs at runtime. `uses: ./` in ci-action.yaml runs the whole
-# checkout and hides a file that .gitattributes marks export-ignore by mistake.
+# Check the archive made by `git archive` (what the consumers of a release get): it has the files
+# the action needs, not the directories unused at runtime, and stays small. `uses: ./` in
+# ci-action.yaml runs the whole checkout and hides a file that .gitattributes marks export-ignore
+# by mistake.
 
 name: Check Export
 on:
