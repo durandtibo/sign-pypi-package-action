@@ -35,7 +35,7 @@ jobs:
 
       - name: Stage fixture package at repo root
         shell: bash
-        run: cp -r test/fixtures/pkg/. .
+        run: cp -R test/fixtures/pkg/. .
 
       - name: Build the package with the sibling action
         uses: durandtibo/build-pypi-package-action@1f41417b6df6af42e13f58142f34261d6a490d0b # ratchet:durandtibo/build-pypi-package-action@v0.1.3
