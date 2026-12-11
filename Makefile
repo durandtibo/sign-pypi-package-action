@@ -1,6 +1,7 @@
 SHELL = /bin/bash
 
-include .make/all.mk
+# .make/ is not exported in the release archive (see .gitattributes), so skip it when it is missing.
+-include .make/all.mk
 
 .PHONY: clean-throwaway-releases
 clean-throwaway-releases: ## Delete the throwaway releases (drafts included) titled "(throwaway, will be deleted)" and the CI test tags (ci-<name>-<run id>-<attempt>)
@@ -23,5 +24,5 @@ test-local: ## Run the tests that need no GitHub runner (table cases, step tests
 	bash scripts/test-steps.sh
 
 .PHONY: check-export
-check-export: ## Check that the exported files are the files the action needs
+check-export: ## Check that the archive has the files the action needs and ignores the unused directories
 	./dev/check_export.sh

@@ -48,7 +48,7 @@ jobs:
     permissions:
       contents: read
 
-  # Check that the files exported by git archive (what consumers get) are the files the action needs
+  # Check the release archive: the files the action needs, without the unused directories
   export:
     uses: ./.github/workflows/ci-export.yaml
     permissions:

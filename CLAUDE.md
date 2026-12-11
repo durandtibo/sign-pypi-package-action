@@ -62,12 +62,14 @@ assertions and fakes in `scripts/test-helper.sh`, and the fake `gh` in `test/fak
   `SHA256SUMS` and match it, and nothing unlisted may reach the signing step.
 - Stay portable: `sha256sum` is missing on macOS, so keep the `shasum -a 256` fallback.
 - Workflows use least-privilege `permissions` and set `timeout-minutes` on jobs.
-- Only ship what the action needs at runtime: the action is a composite action with its logic inline, so
-  the exported files are `action.yaml` and `LICENSE`, and `.gitattributes` marks everything else
-  `export-ignore`. When the action starts using a new file, un-ignore it there and add it to `EXPECTED`
-  in `dev/check_export.sh`. Never make the action read tests, fixtures or other repo files that are not
-  exported. Check the exported set with `make check-export`
-  (`git archive --worktree-attributes HEAD | tar t`).
+- Ship everything by default and ignore only the directories that the action does not use at runtime
+  (`.gitattributes`: `.make/`, `dev/`, `review/`, `scripts/` and `test/`). The archive is also what
+  tools such as OpenSSF Scorecard read (the GitHub tarball applies `export-ignore`), so `README.md`,
+  `CODEOWNERS` and `.github/` must stay in it. Do not ignore a small file to save space. When the
+  action starts using a new file, add it to `REQUIRED` in `dev/check_export.sh`; if it is in an
+  ignored directory, move it or stop ignoring the directory. Never make the action read the ignored
+  directories. Check the archive with `make check-export` (it runs on the committed `HEAD`) or `git
+archive --worktree-attributes HEAD | tar t`.
 
 ## Shell rules (`scripts/test-helper.sh` and `run:` blocks)
 
@@ -85,7 +87,7 @@ assertions and fakes in `scripts/test-helper.sh`, and the fake `gh` in `test/fak
   - `ci-format.yaml`: the format check (`make format`, no diff allowed) and the whole `make lint`.
   - `ci-shell.yaml`: runs `make test-local` and the escaping assertion of the `fail` helper on
     Linux/macOS, from the same `test-matrix`.
-  - `ci-export.yaml`: checks the exported set (`make check-export`, `dev/check_export.sh`).
+  - `ci-export.yaml`: checks the archive (`make check-export`, `dev/check_export.sh`).
   - `ci-action.yaml`: the integration tier, with `use-released` and `real-release` inputs. `use-released: false`
     tests this checkout (`uses: ./`), `use-released: true` the pinned last release. The `sign` job covers
     Linux/macOS with the fake `gh`; the `release` job is the real-release contract test (skipped when
@@ -242,8 +244,8 @@ Rules:
 - Tests have no side effects outside the runner: fakes, throwaway files and a throwaway draft release
   deleted in an `if: always()` step. What cannot be tested in CI (a public release, a pushed tag) is
   covered by the unit tier with the fake `gh`.
-- Check what is shipped: the exported set (`make check-export`, `ci-export.yaml`) must contain every
-  file the action needs, because `uses: ./` runs the whole checkout and hides a missing file.
+- Check what is shipped: the archive (`make check-export`) must contain every file the action needs
+  and stay small, because `uses: ./` runs the whole checkout and hides a missing file.
 - Put assertions shared by the local and released runs in `scripts/test-helper.sh`, not in two
   workflows.
 - Keep the README inputs and outputs in step with `action.yaml` (checked by `scripts/test-steps.sh`).
